@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
+import android.util.Log
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bradaz90.quickvol.RingerMode
+import com.bradaz90.quickvol.TAG
 import com.bradaz90.quickvol.VolumeController
 import com.bradaz90.quickvol.VolumeStream
 import kotlin.math.roundToInt
@@ -81,10 +84,15 @@ fun StreamSlider(
     var value by remember(stream) { mutableFloatStateOf(controller.volume(stream).toFloat()) }
     var dragging by remember { mutableStateOf(false) }
     var lastSet by remember { mutableIntStateOf(-1) }
+    var mutedBy by remember(stream) { mutableStateOf<RingerMode?>(null) }
 
     // Pick up external changes (hardware buttons, other apps) unless the user is mid-drag.
     LaunchedEffect(refreshTick, stream) {
-        if (!dragging) value = controller.volume(stream).toFloat()
+        mutedBy = if (controller.isMutedByRinger(stream)) controller.ringerMode() else null
+        if (!dragging) {
+            value = controller.volume(stream).toFloat()
+            Log.d(TAG, "Slider refresh: ${controller.describe(stream)}")
+        }
     }
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -115,12 +123,25 @@ fun StreamSlider(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Text(
-            text = "${controller.percent(stream, value.roundToInt())}%",
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(44.dp),
-        )
+        val muted = mutedBy
+        if (muted != null && !dragging) {
+            // Ring/Notifications read as 0 on Vibrate/Silent; show the mode instead of "0%".
+            Box(Modifier.width(44.dp), contentAlignment = Alignment.CenterEnd) {
+                Icon(
+                    painter = painterResource(muted.icon),
+                    contentDescription = stringResource(muted.label),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        } else {
+            Text(
+                text = "${controller.percent(stream, value.roundToInt())}%",
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(44.dp),
+            )
+        }
     }
 }
 

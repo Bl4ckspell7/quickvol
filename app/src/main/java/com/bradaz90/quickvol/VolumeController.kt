@@ -85,6 +85,21 @@ class VolumeController(context: Context) {
         false
     }
 
+    /**
+     * Android reports Ring/Notification volume as 0 while on Vibrate or Silent,
+     * even though the user's level is remembered. Treat those as "muted", not 0%.
+     */
+    fun isMutedByRinger(stream: VolumeStream): Boolean =
+        (stream == VolumeStream.RING || stream == VolumeStream.NOTIFICATION) &&
+            ringerMode() != RingerMode.NORMAL
+
+    /** One-line state dump for logcat. */
+    fun describe(stream: VolumeStream): String {
+        val r = range(stream)
+        return "${stream.name}: vol=${volume(stream)} range=${r.first}..${r.last} " +
+            "ringer=${ringerMode().name} muted=${isMutedByRinger(stream)} pct=${percent(stream)}"
+    }
+
     companion object {
         /** Undocumented but long-standing system broadcast sent on any volume change. */
         const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
