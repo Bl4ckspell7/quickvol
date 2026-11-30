@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +78,9 @@ private fun logOutsideChange(context: Context, intent: Intent) {
     val value = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
     val previous = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
     val stream = VolumeStream.entries.firstOrNull { it.stream == type } ?: return
-    if (value != Prefs.lastSet(context, stream)) {
+    // During a fast drag, broadcasts for earlier steps arrive after newer sets; those are ours.
+    val sinceOurSet = SystemClock.elapsedRealtime() - VolumeController.lastSetAt
+    if (sinceOurSet > 1000 && value != Prefs.lastSet(context, stream)) {
         DebugLog.i("Volume broadcast: ${stream.name} $previous -> $value (not from QuickVol)")
     }
 }

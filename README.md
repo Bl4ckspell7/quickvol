@@ -70,6 +70,8 @@ Third-party apps can't add sliders *inside* the system Quick Settings panel, onl
 
 The popup has to be a real (transparent) activity: [from Android 17](https://developer.android.com/about/versions/17/changes/bg-audio), volume changes from apps without a visible activity or foreground service are silently ignored, so a dialog over the shade can't change the volume.
 
+On Android 15+ the tile registers the popup with `Tile.setActivityLaunchForClick`, so SystemUI opens it directly when tapped. Launching from `onClick()` races SystemUI when the tile is tapped while asleep (e.g. straight after the app process was killed), and the launch gets dropped.
+
 ## Roadmap
 
 - [ ] Screenshots and demo GIF

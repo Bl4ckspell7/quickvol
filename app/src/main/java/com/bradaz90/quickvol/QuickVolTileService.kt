@@ -1,11 +1,10 @@
 package com.bradaz90.quickvol
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -17,10 +16,16 @@ import android.service.quicksettings.TileService
  * The popup must be an activity: from Android 17, volume changes from apps
  * without a visible activity are silently ignored (a dialog over the shade
  * doesn't count).
+ *
+ * On Android 15+ the tile hands SystemUI the popup's PendingIntent up front
+ * (Tile.setActivityLaunchForClick), so SystemUI opens it directly on tap.
+ * Launching from onClick() instead races SystemUI: if the tile was asleep when
+ * tapped, SystemUI wakes it, delivers the click and puts it back to sleep within
+ * a few ms, and the launch request arrives too late and is dropped.
  */
 class QuickVolTileService : TileService() {
 
-    private val handler = Handler(Looper.getMainLooper())
+    private var listeningSince = 0L
 
     override fun onTileAdded() {
         super.onTileAdded()
@@ -29,6 +34,7 @@ class QuickVolTileService : TileService() {
 
     override fun onStartListening() {
         super.onStartListening()
+        listeningSince = SystemClock.elapsedRealtime()
         updateTile()
     }
 
@@ -37,44 +43,23 @@ class QuickVolTileService : TileService() {
         DebugLog.d("Tile stop listening")
     }
 
+    // Only called when SystemUI didn't launch the popup itself
+    // (Android 14 and older, or before the first tile update).
     override fun onClick() {
         super.onClick()
-        DebugLog.d("Tile onClick (locked=$isLocked, secure=$isSecure)")
-        launchPopup(attempt = 1, clickedAt = SystemClock.elapsedRealtime())
-    }
-
-    private fun launchPopup(attempt: Int, clickedAt: Long) {
-        val intent = Intent(this, VolumePopupActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        val awakeMs = SystemClock.elapsedRealtime() - listeningSince
+        DebugLog.d("Tile onClick (awake ${awakeMs}ms, locked=$isLocked)")
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                val pending = PendingIntent.getActivity(
-                    this,
-                    0,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-                startActivityAndCollapse(pending)
+                startActivityAndCollapse(popupPendingIntent(this))
             } else {
                 @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
-                startActivityAndCollapse(intent)
+                startActivityAndCollapse(popupIntent(this))
             }
-            DebugLog.d("Requested popup (attempt $attempt)")
+            DebugLog.d("Requested popup from onClick")
         } catch (e: Exception) {
-            DebugLog.e("Popup request failed (attempt $attempt)", e)
+            DebugLog.e("Popup request failed", e)
         }
-
-        // Android occasionally drops the launch without any error, typically when the
-        // tile is tapped just as the app is starting. Check, and retry once.
-        handler.postDelayed({
-            if (VolumePopupActivity.lastCreatedAt >= clickedAt) return@postDelayed
-            if (attempt < MAX_ATTEMPTS) {
-                DebugLog.e("Popup didn't open within ${CHECK_DELAY_MS}ms, retrying")
-                launchPopup(attempt + 1, clickedAt)
-            } else {
-                DebugLog.e("Popup didn't open after $attempt attempts")
-            }
-        }, CHECK_DELAY_MS)
     }
 
     override fun onDestroy() {
@@ -106,13 +91,25 @@ class QuickVolTileService : TileService() {
         tile.icon = Icon.createWithResource(this, iconRes)
         tile.label = getString(R.string.tile_label)
         tile.subtitle = "${getString(primary.label)} $level"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            tile.setActivityLaunchForClick(popupPendingIntent(this))
+        }
         tile.updateTile()
 
         DebugLog.d("Tile update: ${controller.describe(primary)} -> \"${tile.subtitle}\" | ${controller.audioContext()}")
     }
 
-    private companion object {
-        const val CHECK_DELAY_MS = 1500L
-        const val MAX_ATTEMPTS = 2
+    companion object {
+        fun popupIntent(context: Context): Intent =
+            Intent(context, VolumePopupActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
+        fun popupPendingIntent(context: Context): PendingIntent =
+            PendingIntent.getActivity(
+                context,
+                0,
+                popupIntent(context),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
     }
 }

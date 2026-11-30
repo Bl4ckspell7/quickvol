@@ -6,6 +6,7 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import kotlin.math.roundToInt
@@ -66,6 +67,7 @@ class VolumeController(context: Context) {
         val target = index.coerceIn(range(stream))
         // Record the target first so the resulting volume broadcast isn't flagged as an outside change.
         Prefs.setLastSet(appContext, stream, target)
+        lastSetAt = SystemClock.elapsedRealtime()
         audio.setStreamVolume(stream.stream, target, 0)
         val now = volume(stream)
         if (now != target) {
@@ -174,5 +176,10 @@ class VolumeController(context: Context) {
     companion object {
         /** Undocumented but long-standing system broadcast sent on any volume change. */
         const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+
+        /** When QuickVol last changed a volume; broadcasts shortly after are our own. */
+        @Volatile
+        var lastSetAt: Long = 0L
+            private set
     }
 }
