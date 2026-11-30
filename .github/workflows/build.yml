@@ -26,10 +26,16 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Read version
+        id: version
+        run: |
+          echo "name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+          ls -l app/build/outputs/apk/debug/
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: quickvol-debug
+          name: quickvol-${{ steps.version.outputs.name }}
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Attach APK to release

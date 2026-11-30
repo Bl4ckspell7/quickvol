@@ -20,10 +20,10 @@ Stock Android puts a brightness slider in Quick Settings but no volume slider. Q
 
 ### From CI (easiest)
 
-1. Open the latest run under **Actions → Build** and download the `quickvol-debug` artifact.
+1. Open the latest run under **Actions → Build** and download the `quickvol-<version>` artifact.
 2. Unzip it and install the APK on your phone:
    ```bash
-   adb install -r app-debug.apk
+   adb install -r quickvol-0.3.0.apk
    ```
    Or copy the APK to the phone and open it (you'll need to allow installs from that app).
 

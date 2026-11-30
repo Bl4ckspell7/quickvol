@@ -38,6 +38,16 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Name APKs quickvol-<version>.apk (release builds get a -release suffix)
+    applicationVariants.all {
+        val variant = this
+        outputs.all {
+            val suffix = if (variant.buildType.name == "debug") "" else "-${variant.buildType.name}"
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                "quickvol-${variant.versionName}$suffix.apk"
+        }
+    }
 }
 
 dependencies {
