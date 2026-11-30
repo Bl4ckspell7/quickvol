@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">QuickVol</string>
+    <string name="tile_label">Volume</string>
+
+    <string name="stream_media">Media</string>
+    <string name="stream_ring">Ring</string>
+    <string name="stream_notification">Notifications</string>
+    <string name="stream_alarm">Alarm</string>
+    <string name="stream_call">Call</string>
+
+    <string name="ringer_ring">Ring</string>
+    <string name="ringer_vibrate">Vibrate</string>
+    <string name="ringer_silent">Silent</string>
+
+    <string name="popup_more">More</string>
+    <string name="popup_less">Less</string>
+    <string name="popup_dnd_needed">Silent mode needs Do Not Disturb access.</string>
+    <string name="action_grant">Grant</string>
+
+    <string name="settings_tagline">A volume slider for your Quick Settings.</string>
+    <string name="settings_add_tile_title">1. Add the tile</string>
+    <string name="settings_add_tile_body">Pull down Quick Settings, tap the pencil to edit, and drag the Volume tile into your panel.</string>
+    <string name="settings_add_tile_button">Add Volume tile</string>
+    <string name="settings_tile_added">Tile added.</string>
+    <string name="settings_tile_already_added">The tile is already in your Quick Settings.</string>
+    <string name="settings_tile_not_added">Tile not added.</string>
+    <string name="settings_dnd_title">2. Allow Silent mode</string>
+    <string name="settings_dnd_body">Android only lets apps switch to Silent with Do Not Disturb access. Volume sliders work without it.</string>
+    <string name="settings_dnd_granted">Access granted</string>
+    <string name="settings_dnd_button">Grant Do Not Disturb access</string>
+    <string name="settings_options_title">Options</string>
+    <string name="settings_primary_stream">Main slider</string>
+    <string name="settings_show_ringer">Show Ring / Vibrate / Silent buttons</string>
+    <string name="settings_try_it">Try the popup</string>
+</resources>

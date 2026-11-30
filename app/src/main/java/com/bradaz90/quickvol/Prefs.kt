@@ -1,0 +1,27 @@
+package com.bradaz90.quickvol
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.media.AudioManager
+import androidx.core.content.edit
+
+object Prefs {
+    private const val FILE = "quickvol"
+    private const val KEY_PRIMARY_STREAM = "primary_stream"
+    private const val KEY_SHOW_RINGER = "show_ringer"
+
+    private fun Context.prefs(): SharedPreferences =
+        getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun primaryStream(context: Context): VolumeStream =
+        VolumeStream.from(context.prefs().getInt(KEY_PRIMARY_STREAM, AudioManager.STREAM_MUSIC))
+
+    fun setPrimaryStream(context: Context, stream: VolumeStream) =
+        context.prefs().edit { putInt(KEY_PRIMARY_STREAM, stream.stream) }
+
+    fun showRinger(context: Context): Boolean =
+        context.prefs().getBoolean(KEY_SHOW_RINGER, true)
+
+    fun setShowRinger(context: Context, show: Boolean) =
+        context.prefs().edit { putBoolean(KEY_SHOW_RINGER, show) }
+}
