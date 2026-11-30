@@ -1,6 +1,7 @@
 package com.bradaz90.quickvol
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -35,6 +36,8 @@ class QuickVolTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         listeningSince = SystemClock.elapsedRealtime()
+        val sinceRequest = listeningSince - lastRefreshRequestAt
+        DebugLog.d("Tile start listening" + if (sinceRequest < 3000) " (${sinceRequest}ms after refresh request)" else "")
         updateTile()
     }
 
@@ -100,6 +103,23 @@ class QuickVolTileService : TileService() {
     }
 
     companion object {
+        @Volatile
+        private var lastRefreshRequestAt = 0L
+
+        /**
+         * Asks SystemUI to wake the tile so it can show the new volume.
+         * Documented for "active" tiles; this checks whether Android 17 honours it for ours.
+         */
+        fun requestRefresh(context: Context, reason: String) {
+            try {
+                lastRefreshRequestAt = SystemClock.elapsedRealtime()
+                requestListeningState(context, ComponentName(context, QuickVolTileService::class.java))
+                DebugLog.d("Requested tile refresh ($reason)")
+            } catch (e: Exception) {
+                DebugLog.e("Tile refresh request failed ($reason)", e)
+            }
+        }
+
         fun popupIntent(context: Context): Intent =
             Intent(context, VolumePopupActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

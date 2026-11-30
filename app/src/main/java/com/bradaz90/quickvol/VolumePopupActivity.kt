@@ -42,7 +42,11 @@ class VolumePopupActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         DebugLog.d("Popup onStop (resumed=$hasBeenResumed, configChange=$isChangingConfigurations)")
-        if (hasBeenResumed && !isChangingConfigurations) finish()
+        if (hasBeenResumed && !isChangingConfigurations) {
+            finish()
+            // Push the new volume to the tile while our process is still alive.
+            QuickVolTileService.requestRefresh(this, "popup closed")
+        }
     }
 
     override fun onDestroy() {
