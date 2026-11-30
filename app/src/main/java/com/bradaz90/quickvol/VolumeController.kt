@@ -64,11 +64,19 @@ class VolumeController(context: Context) {
 
     fun setVolume(stream: VolumeStream, index: Int): Boolean = try {
         val target = index.coerceIn(range(stream))
+        // Record the target first so the resulting volume broadcast isn't flagged as an outside change.
+        Prefs.setLastSet(appContext, stream, target)
         audio.setStreamVolume(stream.stream, target, 0)
         val now = volume(stream)
-        Prefs.setLastSet(appContext, stream, now)
-        DebugLog.d("Set ${stream.name} -> $target (now $now)")
-        true
+        if (now != target) {
+            // Android 17 silently ignores volume changes from apps without a visible activity.
+            Prefs.setLastSet(appContext, stream, now)
+            DebugLog.e("Set ${stream.name} -> $target IGNORED by Android (still $now)")
+            false
+        } else {
+            DebugLog.d("Set ${stream.name} -> $target")
+            true
+        }
     } catch (e: SecurityException) {
         DebugLog.e("Set ${stream.name} -> $index refused", e)
         false

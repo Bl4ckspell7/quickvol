@@ -1,20 +1,26 @@
 package com.bradaz90.quickvol
 
-import android.app.Dialog
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
 /**
- * The Quick Settings tile. Tapping it shows the volume card as a dialog over the shade;
+ * The Quick Settings tile. Tapping it opens [VolumePopupActivity];
  * its icon reflects the ringer mode and its subtitle shows the main volume.
+ *
+ * The popup must be an activity: from Android 17, volume changes from apps
+ * without a visible activity are silently ignored (a dialog over the shade
+ * doesn't count).
  */
 class QuickVolTileService : TileService() {
 
-    private var dialog: Dialog? = null
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onTileAdded() {
         super.onTileAdded()
@@ -28,39 +34,16 @@ class QuickVolTileService : TileService() {
 
     override fun onStopListening() {
         super.onStopListening()
-        DebugLog.d("Tile stop listening (dialog showing=${dialog?.isShowing == true})")
+        DebugLog.d("Tile stop listening")
     }
 
     override fun onClick() {
         super.onClick()
         DebugLog.d("Tile onClick (locked=$isLocked, secure=$isSecure)")
-
-        if (dialog?.isShowing == true) {
-            DebugLog.d("Dialog already showing")
-            return
-        }
-
-        // Preferred: a dialog owned by the tile. No activity launch, so Android
-        // can't silently block it (the cause of taps that did nothing in 0.2.0).
-        try {
-            val newDialog = VolumeDialog.create(this)
-            newDialog.setOnShowListener { DebugLog.d("Dialog shown") }
-            newDialog.setOnDismissListener {
-                DebugLog.d("Dialog dismissed")
-                dialog = null
-                updateTile()
-            }
-            showDialog(newDialog)
-            dialog = newDialog
-            return
-        } catch (e: Exception) {
-            DebugLog.e("showDialog failed, falling back to popup activity", e)
-        }
-
-        launchPopupActivity()
+        launchPopup(attempt = 1, clickedAt = SystemClock.elapsedRealtime())
     }
 
-    private fun launchPopupActivity() {
+    private fun launchPopup(attempt: Int, clickedAt: Long) {
         val intent = Intent(this, VolumePopupActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         try {
@@ -76,16 +59,26 @@ class QuickVolTileService : TileService() {
                 @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                 startActivityAndCollapse(intent)
             }
-            DebugLog.d("Requested popup activity")
+            DebugLog.d("Requested popup (attempt $attempt)")
         } catch (e: Exception) {
-            DebugLog.e("Failed to open popup activity", e)
+            DebugLog.e("Popup request failed (attempt $attempt)", e)
         }
+
+        // Android occasionally drops the launch without any error, typically when the
+        // tile is tapped just as the app is starting. Check, and retry once.
+        handler.postDelayed({
+            if (VolumePopupActivity.lastCreatedAt >= clickedAt) return@postDelayed
+            if (attempt < MAX_ATTEMPTS) {
+                DebugLog.e("Popup didn't open within ${CHECK_DELAY_MS}ms, retrying")
+                launchPopup(attempt + 1, clickedAt)
+            } else {
+                DebugLog.e("Popup didn't open after $attempt attempts")
+            }
+        }, CHECK_DELAY_MS)
     }
 
     override fun onDestroy() {
         DebugLog.d("Tile service destroyed")
-        dialog?.dismiss()
-        dialog = null
         super.onDestroy()
     }
 
@@ -116,5 +109,10 @@ class QuickVolTileService : TileService() {
         tile.updateTile()
 
         DebugLog.d("Tile update: ${controller.describe(primary)} -> \"${tile.subtitle}\" | ${controller.audioContext()}")
+    }
+
+    private companion object {
+        const val CHECK_DELAY_MS = 1500L
+        const val MAX_ATTEMPTS = 2
     }
 }

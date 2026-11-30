@@ -60,14 +60,15 @@ Developers can also watch live with `adb logcat -s QuickVol`.
 | Piece | File |
 |---|---|
 | Quick Settings tile | `QuickVolTileService.kt` |
-| Popup shown over the shade | `VolumeDialog.kt` + `ui/VolumePopup.kt` |
-| Fallback popup activity / "Try it" | `VolumePopupActivity.kt` |
+| Transparent popup activity | `VolumePopupActivity.kt` + `ui/VolumePopup.kt` |
 | Slider and ringer UI | `ui/VolumeComponents.kt` |
 | Volume / ringer logic (`AudioManager`) | `VolumeController.kt` |
 | Settings screen | `MainActivity.kt` + `ui/SettingsScreen.kt` |
 | Debug log and export | `Logging.kt`, `QuickVolApp.kt` |
 
-Third-party apps can't add sliders *inside* the system Quick Settings panel, only tiles, so QuickVol shows a popup from its tile instead (via `TileService.showDialog`).
+Third-party apps can't add sliders *inside* the system Quick Settings panel, only tiles, so QuickVol opens a popup from its tile instead.
+
+The popup has to be a real (transparent) activity: [from Android 17](https://developer.android.com/about/versions/17/changes/bg-audio), volume changes from apps without a visible activity or foreground service are silently ignored, so a dialog over the shade can't change the volume.
 
 ## Roadmap
 

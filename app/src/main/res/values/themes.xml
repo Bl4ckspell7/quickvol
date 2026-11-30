@@ -4,17 +4,6 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <!-- Dialog shown from the tile; Compose draws the card -->
-    <style name="Theme.QuickVol.Dialog" parent="android:Theme.Material.Dialog.NoActionBar">
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.32</item>
-        <item name="android:windowMinWidthMajor">100%</item>
-        <item name="android:windowMinWidthMinor">100%</item>
-    </style>
-
     <!-- Transparent full-screen window; Compose draws the scrim and the card -->
     <style name="Theme.QuickVol.Popup" parent="Theme.QuickVol">
         <item name="android:windowIsTranslucent">true</item>

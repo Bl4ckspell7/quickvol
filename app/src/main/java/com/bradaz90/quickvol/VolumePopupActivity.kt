@@ -2,6 +2,7 @@ package com.bradaz90.quickvol
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +16,7 @@ class VolumePopupActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lastCreatedAt = SystemClock.elapsedRealtime()
         DebugLog.d("Popup onCreate (task ${taskId})")
         enableEdgeToEdge()
         setContent {
@@ -46,5 +48,12 @@ class VolumePopupActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         DebugLog.d("Popup onDestroy")
+    }
+
+    companion object {
+        /** Used by the tile to check whether a launch actually happened. */
+        @Volatile
+        var lastCreatedAt: Long = 0L
+            private set
     }
 }
