@@ -9,6 +9,7 @@ object Prefs {
     private const val FILE = "quickvol"
     private const val KEY_PRIMARY_STREAM = "primary_stream"
     private const val KEY_SHOW_RINGER = "show_ringer"
+    private const val KEY_DEBUG_LOGGING = "debug_logging"
 
     private fun Context.prefs(): SharedPreferences =
         getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -18,6 +19,13 @@ object Prefs {
 
     fun setPrimaryStream(context: Context, stream: VolumeStream) =
         context.prefs().edit { putInt(KEY_PRIMARY_STREAM, stream.stream) }
+
+    // On by default while QuickVol is in early testing.
+    fun debugLogging(context: Context): Boolean =
+        context.prefs().getBoolean(KEY_DEBUG_LOGGING, true)
+
+    fun setDebugLogging(context: Context, on: Boolean) =
+        context.prefs().edit { putBoolean(KEY_DEBUG_LOGGING, on) }
 
     fun showRinger(context: Context): Boolean =
         context.prefs().getBoolean(KEY_SHOW_RINGER, true)

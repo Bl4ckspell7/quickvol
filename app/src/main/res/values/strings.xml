@@ -32,4 +32,14 @@
     <string name="settings_primary_stream">Main slider</string>
     <string name="settings_show_ringer">Show Ring / Vibrate / Silent buttons</string>
     <string name="settings_try_it">Try the popup</string>
+
+    <string name="debug_title">Debug</string>
+    <string name="debug_logging">Debug logging</string>
+    <string name="debug_body">Saves app events on your phone so you can share them when something goes wrong. Nothing is sent anywhere unless you share it.</string>
+    <string name="debug_size">Log size: %1$s</string>
+    <string name="debug_share">Share logs</string>
+    <string name="debug_clear">Clear</string>
+    <string name="debug_share_title">Share QuickVol log</string>
+    <string name="debug_share_subject">QuickVol debug log</string>
+    <string name="debug_export_failed">Couldn\'t export the log.</string>
 </resources>

@@ -44,6 +44,17 @@ cd quickvol
 1. Open **QuickVol** and tap **Add Volume tile** (Android 13+), or edit Quick Settings and drag the tile in.
 2. Optional: tap **Grant Do Not Disturb access**. Android requires this before any app can switch to Silent. Volume sliders work without it.
 
+## Reporting bugs
+
+Debug logging is on by default during early testing. If something goes wrong:
+
+1. Reproduce the problem.
+2. Open **QuickVol → Debug → Share logs** and send the file (email, Drive, Discord, etc.).
+
+The export includes the app version, device and Android version, the current volume and ringer state, and the recent event log. Logs stay on the phone (max ~1 MB) and are only shared when you tap **Share logs**. Turn logging off or clear it in the same section.
+
+Developers can also watch live with `adb logcat -s QuickVol`.
+
 ## How it works
 
 | Piece | File |
@@ -53,6 +64,7 @@ cd quickvol
 | Slider and ringer UI | `ui/VolumeComponents.kt` |
 | Volume / ringer logic (`AudioManager`) | `VolumeController.kt` |
 | Settings screen | `MainActivity.kt` + `ui/SettingsScreen.kt` |
+| Debug log and export | `Logging.kt`, `QuickVolApp.kt` |
 
 Third-party apps can't add sliders *inside* the system Quick Settings panel, only tiles, so QuickVol opens a popup from its tile instead.
 

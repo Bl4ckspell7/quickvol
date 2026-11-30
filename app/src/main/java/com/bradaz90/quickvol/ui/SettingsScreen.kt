@@ -1,12 +1,15 @@
 package com.bradaz90.quickvol.ui
 
 import android.app.StatusBarManager
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
+import android.text.format.Formatter
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.bradaz90.quickvol.DebugLog
 import com.bradaz90.quickvol.Prefs
 import com.bradaz90.quickvol.QuickVolTileService
 import com.bradaz90.quickvol.R
@@ -62,10 +67,13 @@ fun SettingsScreen() {
     var primary by remember { mutableStateOf(Prefs.primaryStream(context)) }
     var showRinger by remember { mutableStateOf(Prefs.showRinger(context)) }
     var tileMessage by remember { mutableStateOf<String?>(null) }
+    var logging by remember { mutableStateOf(DebugLog.enabled) }
+    var logSize by remember { mutableLongStateOf(DebugLog.sizeBytes()) }
 
-    // Re-check DND access when returning from system settings.
+    // Re-check DND access and log size when returning to the screen.
     LifecycleResumeEffect(Unit) {
         hasDnd = controller.hasDndAccess
+        logSize = DebugLog.sizeBytes()
         onPauseOrDispose { }
     }
 
@@ -90,6 +98,7 @@ fun SettingsScreen() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     Button(onClick = {
                         requestAddTile(context) { result ->
+                            DebugLog.i("Add tile request result: $result")
                             tileMessage = context.getString(
                                 when (result) {
                                     StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> R.string.settings_tile_added
@@ -168,7 +177,62 @@ fun SettingsScreen() {
             ) {
                 Text(stringResource(R.string.settings_try_it))
             }
+
+            SectionCard(stringResource(R.string.debug_title)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = logging,
+                            onValueChange = {
+                                logging = it
+                                DebugLog.setEnabled(context, it)
+                                logSize = DebugLog.sizeBytes()
+                            },
+                            role = Role.Switch,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.debug_logging), modifier = Modifier.weight(1f))
+                    Switch(checked = logging, onCheckedChange = null)
+                }
+                Text(stringResource(R.string.debug_body), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.debug_size, Formatter.formatShortFileSize(context, logSize)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { shareLogs(context) }) {
+                        Text(stringResource(R.string.debug_share))
+                    }
+                    OutlinedButton(onClick = {
+                        DebugLog.clear()
+                        logSize = DebugLog.sizeBytes()
+                    }) {
+                        Text(stringResource(R.string.debug_clear))
+                    }
+                }
+            }
         }
+    }
+}
+
+private fun shareLogs(context: Context) {
+    try {
+        DebugLog.i("Exporting log")
+        val uri = DebugLog.export(context)
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.debug_share_subject))
+            clipData = ClipData.newRawUri(null, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(send, context.getString(R.string.debug_share_title)))
+    } catch (e: Exception) {
+        DebugLog.e("Log export failed", e)
+        Toast.makeText(context, R.string.debug_export_failed, Toast.LENGTH_SHORT).show()
     }
 }
 

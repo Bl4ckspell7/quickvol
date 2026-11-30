@@ -59,9 +59,12 @@ class VolumeController(context: Context) {
     fun volume(stream: VolumeStream): Int = audio.getStreamVolume(stream.stream)
 
     fun setVolume(stream: VolumeStream, index: Int): Boolean = try {
-        audio.setStreamVolume(stream.stream, index.coerceIn(range(stream)), 0)
+        val target = index.coerceIn(range(stream))
+        audio.setStreamVolume(stream.stream, target, 0)
+        DebugLog.d("Set ${stream.name} -> $target (now ${volume(stream)})")
         true
     } catch (e: SecurityException) {
+        DebugLog.e("Set ${stream.name} -> $index refused", e)
         false
     }
 
@@ -80,8 +83,10 @@ class VolumeController(context: Context) {
     /** Returns false if Android refused, usually because DND access is missing. */
     fun setRingerMode(mode: RingerMode): Boolean = try {
         audio.ringerMode = mode.value
+        DebugLog.d("Ringer -> ${mode.name} (now ${ringerMode().name})")
         true
     } catch (e: SecurityException) {
+        DebugLog.e("Ringer -> ${mode.name} refused (DND access=$hasDndAccess)", e)
         false
     }
 

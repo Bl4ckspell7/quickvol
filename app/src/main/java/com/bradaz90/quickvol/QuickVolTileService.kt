@@ -6,7 +6,6 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.util.Log
 
 /**
  * The Quick Settings tile. Tapping it opens [VolumePopupActivity];
@@ -21,7 +20,7 @@ class QuickVolTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        Log.d(TAG, "Tile onClick (locked=$isLocked, secure=$isSecure)")
+        DebugLog.d("Tile onClick (locked=$isLocked, secure=$isSecure)")
 
         // Always start a fresh popup in a clean task. Reusing an instance that is
         // still closing was the cause of taps that did nothing.
@@ -42,7 +41,7 @@ class QuickVolTileService : TileService() {
                 startActivityAndCollapse(intent)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to open popup", e)
+            DebugLog.e("Failed to open popup", e)
         }
     }
 
@@ -70,6 +69,6 @@ class QuickVolTileService : TileService() {
         tile.subtitle = "${getString(primary.label)} $level"
         tile.updateTile()
 
-        Log.d(TAG, "Tile update: ${controller.describe(primary)} -> \"${tile.subtitle}\"")
+        DebugLog.d("Tile update: ${controller.describe(primary)} -> \"${tile.subtitle}\"")
     }
 }
