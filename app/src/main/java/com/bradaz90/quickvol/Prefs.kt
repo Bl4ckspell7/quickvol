@@ -20,6 +20,13 @@ object Prefs {
     fun setPrimaryStream(context: Context, stream: VolumeStream) =
         context.prefs().edit { putInt(KEY_PRIMARY_STREAM, stream.stream) }
 
+    /** The volume QuickVol last set for a stream, used to spot outside changes. */
+    fun lastSet(context: Context, stream: VolumeStream): Int? =
+        context.prefs().getInt("last_set_${stream.stream}", -1).takeIf { it >= 0 }
+
+    fun setLastSet(context: Context, stream: VolumeStream, value: Int) =
+        context.prefs().edit { putInt("last_set_${stream.stream}", value) }
+
     // On by default while QuickVol is in early testing.
     fun debugLogging(context: Context): Boolean =
         context.prefs().getBoolean(KEY_DEBUG_LOGGING, true)

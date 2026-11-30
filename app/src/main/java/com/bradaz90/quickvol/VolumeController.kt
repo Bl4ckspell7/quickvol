@@ -2,7 +2,10 @@ package com.bradaz90.quickvol
 
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import kotlin.math.roundToInt
@@ -42,6 +45,7 @@ enum class RingerMode(
 /** Thin wrapper over AudioManager. Never throws: failures return false. */
 class VolumeController(context: Context) {
 
+    private val appContext = context.applicationContext
     private val audio = context.applicationContext.getSystemService(AudioManager::class.java)
     private val notifications = context.applicationContext.getSystemService(NotificationManager::class.java)
 
@@ -61,7 +65,9 @@ class VolumeController(context: Context) {
     fun setVolume(stream: VolumeStream, index: Int): Boolean = try {
         val target = index.coerceIn(range(stream))
         audio.setStreamVolume(stream.stream, target, 0)
-        DebugLog.d("Set ${stream.name} -> $target (now ${volume(stream)})")
+        val now = volume(stream)
+        Prefs.setLastSet(appContext, stream, now)
+        DebugLog.d("Set ${stream.name} -> $target (now $now)")
         true
     } catch (e: SecurityException) {
         DebugLog.e("Set ${stream.name} -> $index refused", e)
@@ -97,6 +103,58 @@ class VolumeController(context: Context) {
     fun isMutedByRinger(stream: VolumeStream): Boolean =
         (stream == VolumeStream.RING || stream == VolumeStream.NOTIFICATION) &&
             ringerMode() != RingerMode.NORMAL
+
+    /**
+     * Logs when a stream's volume no longer matches what QuickVol last set,
+     * i.e. something else (hardware buttons, another app, an output switch) changed it.
+     */
+    fun checkExternalChange(stream: VolumeStream, where: String) {
+        val last = Prefs.lastSet(appContext, stream) ?: return
+        val now = volume(stream)
+        if (last != now) {
+            DebugLog.i("${stream.name} changed outside QuickVol ($where): last set $last, now $now | ${audioContext()}")
+            Prefs.setLastSet(appContext, stream, now)
+        }
+    }
+
+    /** Where media is playing and what outputs are connected — volume is tracked per output. */
+    fun audioContext(): String {
+        val outputs = try {
+            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .filter { it.type != AudioDeviceInfo.TYPE_TELEPHONY && it.type != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
+                .joinToString { "${deviceType(it.type)}:${it.productName}" }
+        } catch (e: Exception) {
+            "error(${e.javaClass.simpleName})"
+        }
+        val route = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+                audio.getDevicesForAttributes(media).joinToString { deviceType(it.type) }
+            } catch (e: Exception) {
+                "error(${e.javaClass.simpleName})"
+            }
+        } else {
+            "n/a"
+        }
+        return "musicActive=${audio.isMusicActive} mediaRoute=[$route] outputs=[$outputs]"
+    }
+
+    private fun deviceType(type: Int): String = when (type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "wired-headphones"
+        AudioDeviceInfo.TYPE_WIRED_HEADSET -> "wired-headset"
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> "bt-a2dp"
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bt-sco"
+        AudioDeviceInfo.TYPE_BLE_HEADSET -> "ble-headset"
+        AudioDeviceInfo.TYPE_BLE_SPEAKER -> "ble-speaker"
+        AudioDeviceInfo.TYPE_BLE_BROADCAST -> "ble-broadcast"
+        AudioDeviceInfo.TYPE_USB_HEADSET -> "usb-headset"
+        AudioDeviceInfo.TYPE_USB_DEVICE -> "usb-device"
+        AudioDeviceInfo.TYPE_HDMI -> "hdmi"
+        AudioDeviceInfo.TYPE_HEARING_AID -> "hearing-aid"
+        AudioDeviceInfo.TYPE_REMOTE_SUBMIX -> "remote-submix"
+        else -> "type$type"
+    }
 
     /** One-line state dump for logcat. */
     fun describe(stream: VolumeStream): String {

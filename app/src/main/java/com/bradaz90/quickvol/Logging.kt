@@ -122,6 +122,7 @@ object DebugLog {
             appendLine("Exported: ${timeFormat.format(Date())}")
             appendLine("DND access: ${controller.hasDndAccess}")
             appendLine("Main slider: ${Prefs.primaryStream(context).name}")
+            appendLine("Audio: ${controller.audioContext()}")
             appendLine()
             appendLine("Audio state at export:")
             VolumeStream.entries.forEach { appendLine("  " + controller.describe(it)) }

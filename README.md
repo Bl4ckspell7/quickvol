@@ -60,13 +60,14 @@ Developers can also watch live with `adb logcat -s QuickVol`.
 | Piece | File |
 |---|---|
 | Quick Settings tile | `QuickVolTileService.kt` |
-| Transparent popup activity | `VolumePopupActivity.kt` + `ui/VolumePopup.kt` |
+| Popup shown over the shade | `VolumeDialog.kt` + `ui/VolumePopup.kt` |
+| Fallback popup activity / "Try it" | `VolumePopupActivity.kt` |
 | Slider and ringer UI | `ui/VolumeComponents.kt` |
 | Volume / ringer logic (`AudioManager`) | `VolumeController.kt` |
 | Settings screen | `MainActivity.kt` + `ui/SettingsScreen.kt` |
 | Debug log and export | `Logging.kt`, `QuickVolApp.kt` |
 
-Third-party apps can't add sliders *inside* the system Quick Settings panel, only tiles, so QuickVol opens a popup from its tile instead.
+Third-party apps can't add sliders *inside* the system Quick Settings panel, only tiles, so QuickVol shows a popup from its tile instead (via `TileService.showDialog`).
 
 ## Roadmap
 

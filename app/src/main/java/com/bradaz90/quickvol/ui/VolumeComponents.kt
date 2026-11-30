@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bradaz90.quickvol.RingerMode
 import com.bradaz90.quickvol.DebugLog
+import com.bradaz90.quickvol.Prefs
 import com.bradaz90.quickvol.VolumeController
 import com.bradaz90.quickvol.VolumeStream
 import kotlin.math.roundToInt
@@ -54,6 +55,9 @@ fun rememberAudioChangeTick(): Int {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
                 tick.intValue++
+                if (c != null && intent?.action == VolumeController.ACTION_VOLUME_CHANGED) {
+                    logOutsideChange(c, intent)
+                }
             }
         }
         val filter = IntentFilter().apply {
@@ -65,6 +69,17 @@ fun rememberAudioChangeTick(): Int {
         onDispose { context.unregisterReceiver(receiver) }
     }
     return tick.intValue
+}
+
+/** Logs volume broadcasts that don't match what QuickVol itself just set. */
+private fun logOutsideChange(context: Context, intent: Intent) {
+    val type = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
+    val value = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
+    val previous = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
+    val stream = VolumeStream.entries.firstOrNull { it.stream == type } ?: return
+    if (value != Prefs.lastSet(context, stream)) {
+        DebugLog.i("Volume broadcast: ${stream.name} $previous -> $value (not from QuickVol)")
+    }
 }
 
 /** Icon + continuous slider + percentage, like the system brightness slider. */

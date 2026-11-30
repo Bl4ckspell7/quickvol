@@ -41,26 +41,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.bradaz90.quickvol.DebugLog
 import com.bradaz90.quickvol.Prefs
 import com.bradaz90.quickvol.R
 import com.bradaz90.quickvol.VolumeController
 import com.bradaz90.quickvol.VolumeStream
 
+/** Full-screen version used by [com.bradaz90.quickvol.VolumePopupActivity]: scrim + card. */
 @Composable
 fun VolumePopup(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val controller = remember { VolumeController(context) }
-    val tick = rememberAudioChangeTick()
-
-    val primary = remember { Prefs.primaryStream(context) }
-    val showRinger = remember { Prefs.showRinger(context) }
-
-    var ringer by remember { mutableStateOf(controller.ringerMode()) }
-    var needsDnd by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(tick) { ringer = controller.ringerMode() }
-
     // Dimmed scrim: tap anywhere outside the card to dismiss.
     Box(
         modifier = Modifier
@@ -75,79 +64,105 @@ fun VolumePopup(onDismiss: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Surface(
+        VolumePanelCard(
+            onDismiss = onDismiss,
+            // Swallow taps on the card so they don't reach the scrim.
+            modifier = Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            ),
+        )
+    }
+}
+
+/** The card itself: main slider, ringer buttons and expandable extra sliders. */
+@Composable
+fun VolumePanelCard(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val controller = remember { VolumeController(context) }
+    val tick = rememberAudioChangeTick()
+
+    val primary = remember { Prefs.primaryStream(context) }
+    val showRinger = remember { Prefs.showRinger(context) }
+
+    var ringer by remember { mutableStateOf(controller.ringerMode()) }
+    var needsDnd by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        controller.checkExternalChange(primary, "popup open")
+        DebugLog.d("Popup audio: ${controller.audioContext()}")
+    }
+    LaunchedEffect(tick) { ringer = controller.ringerMode() }
+
+    Surface(
+        modifier = modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 6.dp,
+        shadowElevation = 8.dp,
+    ) {
+        Column(
             modifier = Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxWidth()
-                // Swallow taps on the card so they don't reach the scrim.
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
+                .padding(20.dp)
+                .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(20.dp)
-                    .animateContentSize(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                StreamSlider(controller, primary, tick)
+            StreamSlider(controller, primary, tick)
 
-                if (showRinger) {
-                    RingerButtons(
-                        selected = ringer,
-                        onSelect = { mode ->
-                            if (controller.setRingerMode(mode)) {
-                                ringer = mode
-                                needsDnd = false
-                            } else {
-                                needsDnd = true
-                            }
-                        },
-                    )
-                }
-
-                if (needsDnd) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(R.string.popup_dnd_needed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }) {
-                            Text(stringResource(R.string.action_grant))
+            if (showRinger) {
+                RingerButtons(
+                    selected = ringer,
+                    onSelect = { mode ->
+                        if (controller.setRingerMode(mode)) {
+                            ringer = mode
+                            needsDnd = false
+                        } else {
+                            needsDnd = true
                         }
-                    }
-                }
+                    },
+                )
+            }
 
-                TextButton(
-                    onClick = { expanded = !expanded },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                ) {
-                    Text(stringResource(if (expanded) R.string.popup_less else R.string.popup_more))
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = null,
+            if (needsDnd) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.popup_dnd_needed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
                     )
-                }
-
-                AnimatedVisibility(visible = expanded) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        VolumeStream.entries
-                            .filter { it != primary }
-                            .forEach { StreamSlider(controller, it, tick) }
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                        onDismiss()
+                    }) {
+                        Text(stringResource(R.string.action_grant))
                     }
+                }
+            }
+
+            TextButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                Text(stringResource(if (expanded) R.string.popup_less else R.string.popup_more))
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    VolumeStream.entries
+                        .filter { it != primary }
+                        .forEach { StreamSlider(controller, it, tick) }
                 }
             }
         }
