@@ -91,14 +91,22 @@ object DebugLog {
 
     fun clear() = synchronized(lock) { files().forEach { it.delete() } }
 
-    /** Writes a shareable copy (device info + current audio state + log) and returns a content URI. */
-    fun export(context: Context): Uri {
+    /** A shareable copy of the log: its content URI and base name (no extension). */
+    data class Export(val uri: Uri, val name: String)
+
+    /**
+     * Writes a shareable copy (device info + current audio state + log).
+     * Named quickvol_debug_log_<version>_<yyyyMMdd_HHmmss>.txt so exports sort by version, then time.
+     */
+    fun export(context: Context): Export {
         val exportDir = File(context.cacheDir, "exports").apply {
             mkdirs()
             listFiles()?.forEach { it.delete() }
         }
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.UK).format(Date())
-        val out = File(exportDir, "quickvol-log-$stamp.txt")
+        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.UK).format(Date())
+        val name = "quickvol_debug_log_${version}_$stamp"
+        val out = File(exportDir, "$name.txt")
 
         val header = buildHeader(context)
         synchronized(lock) {
@@ -109,7 +117,8 @@ object DebugLog {
                 logs.forEach { writer.write(it.readText()) }
             }
         }
-        return FileProvider.getUriForFile(context, context.packageName + FILE_PROVIDER_SUFFIX, out)
+        val uri = FileProvider.getUriForFile(context, context.packageName + FILE_PROVIDER_SUFFIX, out)
+        return Export(uri, name)
     }
 
     private fun buildHeader(context: Context): String {

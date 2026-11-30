@@ -49,7 +49,7 @@ cd quickvol
 Debug logging is on by default during early testing. If something goes wrong:
 
 1. Reproduce the problem.
-2. Open **QuickVol → Debug → Share logs** and send the file (email, Drive, Discord, etc.).
+2. Open **QuickVol → Debug → Share logs** and send the file (email, Drive, Discord, etc.). It's named `quickvol_debug_log_<version>_<date>_<time>.txt`.
 
 The export includes the app version, device and Android version, the current volume and ringer state, and the recent event log. Logs stay on the phone (max ~1 MB) and are only shared when you tap **Share logs**. Turn logging off or clear it in the same section.
 

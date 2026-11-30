@@ -221,11 +221,14 @@ fun SettingsScreen() {
 private fun shareLogs(context: Context) {
     try {
         DebugLog.i("Exporting log")
-        val uri = DebugLog.export(context)
+        val export = DebugLog.export(context)
+        val uri = export.uri
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.debug_share_subject))
+            // Some apps (Drive, Files, email) name the saved file after the subject/title.
+            putExtra(Intent.EXTRA_SUBJECT, export.name)
+            putExtra(Intent.EXTRA_TITLE, export.name)
             clipData = ClipData.newRawUri(null, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

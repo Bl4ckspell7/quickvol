@@ -40,6 +40,5 @@
     <string name="debug_share">Share logs</string>
     <string name="debug_clear">Clear</string>
     <string name="debug_share_title">Share QuickVol log</string>
-    <string name="debug_share_subject">QuickVol debug log</string>
     <string name="debug_export_failed">Couldn\'t export the log.</string>
 </resources>
