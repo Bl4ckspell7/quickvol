@@ -129,7 +129,7 @@ class VolumeController(context: Context) {
         val route = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
-                audio.getDevicesForAttributes(media).joinToString { deviceType(it.type) }
+                audio.getAudioDevicesForAttributes(media).joinToString { deviceType(it.type) }
             } catch (e: Exception) {
                 "error(${e.javaClass.simpleName})"
             }
