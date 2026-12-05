@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "com.bradaz90.quickvol"
-    compileSdk = 35
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.bradaz90.quickvol"
