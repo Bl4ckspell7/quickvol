@@ -10,6 +10,7 @@ object Prefs {
     private const val KEY_PRIMARY_STREAM = "primary_stream"
     private const val KEY_SHOW_RINGER = "show_ringer"
     private const val KEY_DEBUG_LOGGING = "debug_logging"
+    private const val KEY_SYSTEM_PANEL = "system_panel"
 
     private fun Context.prefs(): SharedPreferences =
         getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -39,4 +40,11 @@ object Prefs {
 
     fun setShowRinger(context: Context, show: Boolean) =
         context.prefs().edit { putBoolean(KEY_SHOW_RINGER, show) }
+
+    /** Tile opens Android's volume panel instead of QuickVol's popup. */
+    fun systemPanel(context: Context): Boolean =
+        context.prefs().getBoolean(KEY_SYSTEM_PANEL, false)
+
+    fun setSystemPanel(context: Context, on: Boolean) =
+        context.prefs().edit { putBoolean(KEY_SYSTEM_PANEL, on) }
 }

@@ -4,6 +4,11 @@
     <!-- Lets the user grant Do Not Disturb access, needed to switch to Silent -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- Lets QuickVol check for SystemUI's volume panel receiver (package visibility) -->
+    <queries>
+        <package android:name="com.android.systemui" />
+    </queries>
+
     <application
         android:name=".QuickVolApp"
         android:allowBackup="true"

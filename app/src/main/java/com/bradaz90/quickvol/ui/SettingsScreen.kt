@@ -52,6 +52,7 @@ import com.bradaz90.quickvol.DebugLog
 import com.bradaz90.quickvol.Prefs
 import com.bradaz90.quickvol.QuickVolTileService
 import com.bradaz90.quickvol.R
+import com.bradaz90.quickvol.SystemVolumePanel
 import com.bradaz90.quickvol.VolumeController
 import com.bradaz90.quickvol.VolumePopupActivity
 import com.bradaz90.quickvol.VolumeStream
@@ -66,13 +67,16 @@ fun SettingsScreen() {
     var hasDnd by remember { mutableStateOf(controller.hasDndAccess) }
     var primary by remember { mutableStateOf(Prefs.primaryStream(context)) }
     var showRinger by remember { mutableStateOf(Prefs.showRinger(context)) }
+    var panelAvailable by remember { mutableStateOf(SystemVolumePanel.isAvailable(context)) }
+    var systemPanel by remember { mutableStateOf(Prefs.systemPanel(context)) }
     var tileMessage by remember { mutableStateOf<String?>(null) }
     var logging by remember { mutableStateOf(DebugLog.enabled) }
     var logSize by remember { mutableLongStateOf(DebugLog.sizeBytes()) }
 
-    // Re-check DND access and log size when returning to the screen.
+    // Re-check DND access, panel availability and log size when returning to the screen.
     LifecycleResumeEffect(Unit) {
         hasDnd = controller.hasDndAccess
+        panelAvailable = SystemVolumePanel.isAvailable(context)
         logSize = DebugLog.sizeBytes()
         onPauseOrDispose { }
     }
@@ -168,6 +172,34 @@ fun SettingsScreen() {
                 ) {
                     Text(stringResource(R.string.settings_show_ringer), modifier = Modifier.weight(1f))
                     Switch(checked = showRinger, onCheckedChange = null)
+                }
+                // Also shown when on but unavailable (OTA, restored backup), so it can be turned off.
+                if (panelAvailable || systemPanel) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = systemPanel,
+                                onValueChange = {
+                                    systemPanel = it
+                                    Prefs.setSystemPanel(context, it)
+                                    QuickVolTileService.requestRefresh(context, "system panel setting")
+                                },
+                                role = Role.Switch,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.settings_system_panel), modifier = Modifier.weight(1f))
+                        Switch(checked = systemPanel, onCheckedChange = null)
+                    }
+                    Text(stringResource(R.string.settings_system_panel_body), style = MaterialTheme.typography.bodySmall)
+                    if (!panelAvailable) {
+                        Text(
+                            stringResource(R.string.settings_system_panel_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
 

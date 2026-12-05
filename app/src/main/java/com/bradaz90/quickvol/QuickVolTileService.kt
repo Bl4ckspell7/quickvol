@@ -23,6 +23,10 @@ import android.service.quicksettings.TileService
  * Launching from onClick() instead races SystemUI: if the tile was asleep when
  * tapped, SystemUI wakes it, delivers the click and puts it back to sleep within
  * a few ms, and the launch request arrives too late and is dropped.
+ *
+ * With [Prefs.systemPanel] on, the tile is static and onClick() opens Android's own
+ * volume panel instead ([SystemVolumePanel]). That is a broadcast, not a launch
+ * through the tile, so the race above doesn't apply.
  */
 class QuickVolTileService : TileService() {
 
@@ -47,11 +51,12 @@ class QuickVolTileService : TileService() {
     }
 
     // Only called when SystemUI didn't launch the popup itself
-    // (Android 14 and older, or before the first tile update).
+    // (system panel mode, Android 14 and older, or before the first tile update).
     override fun onClick() {
         super.onClick()
         val awakeMs = SystemClock.elapsedRealtime() - listeningSince
         DebugLog.d("Tile onClick (awake ${awakeMs}ms, locked=$isLocked)")
+        if (Prefs.systemPanel(this) && SystemVolumePanel.open(this)) return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startActivityAndCollapse(popupPendingIntent(this))
@@ -72,6 +77,10 @@ class QuickVolTileService : TileService() {
 
     private fun updateTile() {
         val tile = qsTile ?: return
+        if (Prefs.systemPanel(this) && SystemVolumePanel.isAvailable(this)) {
+            showPanelTile(tile)
+            return
+        }
         val controller = VolumeController(this)
         val primary = Prefs.primaryStream(this)
         val ringer = controller.ringerMode()
@@ -100,6 +109,19 @@ class QuickVolTileService : TileService() {
         tile.updateTile()
 
         DebugLog.d("Tile update: ${controller.describe(primary)} -> \"${tile.subtitle}\" | ${controller.audioContext()}")
+    }
+
+    // Static, and without a launch intent so SystemUI calls onClick() instead of opening the popup.
+    private fun showPanelTile(tile: Tile) {
+        tile.state = Tile.STATE_INACTIVE
+        tile.icon = Icon.createWithResource(this, R.drawable.ic_tile_volume)
+        tile.label = getString(R.string.tile_label)
+        tile.subtitle = getString(R.string.tile_subtitle_panel)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            tile.setActivityLaunchForClick(null)
+        }
+        tile.updateTile()
+        DebugLog.d("Tile update: system panel mode")
     }
 
     companion object {

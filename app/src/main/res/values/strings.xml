@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">QuickVol</string>
     <string name="tile_label">Volume</string>
+    <string name="tile_subtitle_panel">System panel</string>
 
     <string name="stream_media">Media</string>
     <string name="stream_ring">Ring</string>
@@ -30,6 +31,9 @@
     <string name="settings_dnd_button">Grant Do Not Disturb access</string>
     <string name="settings_options_title">Options</string>
     <string name="settings_primary_stream">Main slider</string>
+    <string name="settings_system_panel">Open Android\'s volume panel</string>
+    <string name="settings_system_panel_body">The tile opens the system volume panel instead of QuickVol\'s popup. No Do Not Disturb access needed. This uses an internal Android feature that an update could change or remove.</string>
+    <string name="settings_system_panel_unavailable">Not available on this phone right now, so the tile opens the popup.</string>
     <string name="settings_show_ringer">Show Ring / Vibrate / Silent buttons</string>
     <string name="settings_try_it">Try the popup</string>
 
