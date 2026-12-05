@@ -14,6 +14,7 @@ Stock Android puts a brightness slider in Quick Settings but no volume slider. Q
 - The tile **shows the ringer mode** as its icon and the **current volume** as its subtitle
 - **Live updates**: press the hardware buttons while the popup is open and the slider follows
 - Choose the main slider (Media, Ring or Alarm) in settings. Long-press the tile to get there.
+- **System panel option** (Pixel and other phones with AOSP SystemUI): make the tile open Android's own volume panel instead of the popup (no Do Not Disturb access needed)
 - No internet permission, no tracking, no ads
 
 ## Install
@@ -63,6 +64,7 @@ Developers can also watch live with `adb logcat -s QuickVol`.
 | Transparent popup activity | `VolumePopupActivity.kt` + `ui/VolumePopup.kt` |
 | Slider and ringer UI | `ui/VolumeComponents.kt` |
 | Volume / ringer logic (`AudioManager`) | `VolumeController.kt` |
+| System volume panel option | `SystemVolumePanel.kt` |
 | Settings screen | `MainActivity.kt` + `ui/SettingsScreen.kt` |
 | Debug log and export | `Logging.kt`, `QuickVolApp.kt` |
 
@@ -71,6 +73,8 @@ Third-party apps can't add sliders *inside* the system Quick Settings panel, onl
 The popup has to be a real (transparent) activity: [from Android 17](https://developer.android.com/about/versions/17/changes/bg-audio), volume changes from apps without a visible activity or foreground service are silently ignored, so a dialog over the shade can't change the volume.
 
 On Android 15+ the tile registers the popup with `Tile.setActivityLaunchForClick`, so SystemUI opens it directly when tapped. Launching from `onClick()` races SystemUI when the tile is tapped while asleep (e.g. straight after the app process was killed), and the launch gets dropped.
+
+The system panel option sends a broadcast to SystemUI's `VolumePanelDialogReceiver` (AOSP), which opens the system volume panel. It's internal, not a public API: the setting only appears when the receiver exists, and the tile falls back to the popup if the receiver is missing or refuses the broadcast. SystemUI doesn't confirm the panel opened, so a receiver that silently ignores the broadcast can't be detected.
 
 ## Roadmap
 
