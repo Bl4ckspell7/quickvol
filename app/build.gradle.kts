@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -31,21 +30,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
     }
+}
 
-    // Name APKs quickvol-<version>.apk (release builds get a -release suffix)
-    applicationVariants.all {
-        val variant = this
-        outputs.all {
-            val suffix = if (variant.buildType.name == "debug") "" else "-${variant.buildType.name}"
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "quickvol-${variant.versionName}$suffix.apk"
+// Name APKs quickvol-<version>.apk (release builds get a -release suffix).
+// AGP 9 has no public API for this; VariantOutputImpl is the internal impl.
+androidComponents {
+    onVariants { variant ->
+        val suffix = if (variant.buildType == "debug") "" else "-${variant.buildType}"
+        variant.outputs.forEach { output ->
+            (output as com.android.build.api.variant.impl.VariantOutputImpl).outputFileName.set(
+                output.versionName.map { "quickvol-$it$suffix.apk" },
+            )
         }
     }
 }
